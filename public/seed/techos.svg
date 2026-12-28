@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-label="Estructura de techo">
+  <rect width="800" height="520" fill="#d7e3ee"/>
+  <rect y="410" width="800" height="110" fill="#8b7355"/>
+  <polygon points="120,250 400,90 680,250" fill="#8a4b32"/>
+  <rect x="170" y="250" width="460" height="170" fill="#c46a45"/>
+  <rect x="350" y="310" width="90" height="110" fill="#5c4030"/>
+  <rect x="210" y="290" width="80" height="60" fill="#e8f1f8"/>
+  <rect x="510" y="290" width="80" height="60" fill="#e8f1f8"/>
+  <rect x="250" y="168" width="300" height="10" fill="#d6b48a"/>
+</svg>

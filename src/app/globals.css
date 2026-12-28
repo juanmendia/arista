@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #1c1917;
+  --muted: #6b6258;
+  --paper: #f6f1ea;
+  --card: #fffdf9;
+  --line: #e4d9cc;
+  --graphite: #2a2f36;
+  --steel: #3d5a73;
+  --clay: #c46a45;
+  --clay-dark: #9a4e30;
+  --ok: #2f6f4e;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-graphite: var(--graphite);
+  --color-steel: var(--steel);
+  --color-clay: var(--clay);
+  --color-clay-dark: var(--clay-dark);
+  --color-ok: var(--ok);
+  --font-sans: var(--font-sans);
+}
+
+html,
+body {
+  min-height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-sans), "Segoe UI", sans-serif;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+.tap {
+  min-height: 48px;
+}
