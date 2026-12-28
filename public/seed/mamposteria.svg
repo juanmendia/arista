@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-label="Mampostería levantada">
+  <rect width="800" height="520" fill="#cfd8e3"/>
+  <rect y="400" width="800" height="120" fill="#9a7b5a"/>
+  <rect x="140" y="140" width="520" height="270" fill="#c46a45"/>
+  <g fill="#a35334">
+    <rect x="150" y="150" width="70" height="28"/>
+    <rect x="230" y="150" width="70" height="28"/>
+    <rect x="310" y="150" width="70" height="28"/>
+    <rect x="390" y="150" width="70" height="28"/>
+    <rect x="470" y="150" width="70" height="28"/>
+    <rect x="550" y="150" width="70" height="28"/>
+    <rect x="190" y="188" width="70" height="28"/>
+    <rect x="270" y="188" width="70" height="28"/>
+    <rect x="350" y="188" width="70" height="28"/>
+    <rect x="430" y="188" width="70" height="28"/>
+    <rect x="510" y="188" width="70" height="28"/>
+  </g>
+  <rect x="340" y="280" width="90" height="130" fill="#6b4a32"/>
+  <rect x="190" y="250" width="80" height="70" fill="#dbe7f2"/>
+  <rect x="530" y="250" width="80" height="70" fill="#dbe7f2"/>
+</svg>
