@@ -1,6 +1,8 @@
 import { loadPublicObra } from "@/lib/public-obra";
 import { noStore } from "@/lib/session";
 
+export const runtime = "nodejs";
+
 export async function GET(
   _request: Request,
   context: { params: Promise<{ token: string }> },

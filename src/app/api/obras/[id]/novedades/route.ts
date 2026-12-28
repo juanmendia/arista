@@ -1,8 +1,12 @@
 import { sql } from "@/lib/db";
 import { todayAR } from "@/lib/dates";
+import { persistNovedadFotos, resolveNovedadFotos } from "@/lib/fotos";
 import { requireCuenta, requireObra } from "@/lib/guard";
 import { newId } from "@/lib/ids";
 import { jsonError, noStore } from "@/lib/session";
+import { requireStorageBackend } from "@/lib/storage";
+
+export const runtime = "nodejs";
 
 const MAX_FOTO = 450_000;
 
@@ -45,15 +49,11 @@ export async function GET(
   );
   const result = [];
   for (const n of novedades) {
-    const fotos = await sql<{ data_url: string }>(
-      "select data_url from novedad_fotos where novedad_id = $1 order by orden",
-      [n.id],
-    );
     result.push({
       ...n,
       fecha: String(n.fecha).slice(0, 10),
       visible_cliente: Boolean(n.visible_cliente),
-      fotos: fotos.map((f) => f.data_url),
+      fotos: await resolveNovedadFotos(n.id, { kind: "app" }),
     });
   }
   return Response.json(
@@ -82,6 +82,13 @@ export async function POST(
   if (!texto) return jsonError("Escribí la novedad.", 400);
   const fotos = fotosValidas(body?.fotos ?? []);
   if (typeof fotos === "string") return jsonError(fotos, 400);
+  if (fotos.length > 0) {
+    try {
+      requireStorageBackend();
+    } catch (error) {
+      return jsonError(error instanceof Error ? error.message : "No se pudieron guardar las fotos.", 500);
+    }
+  }
   if (body?.etapa_id) {
     const etapa = await sql("select id from etapas where id = $1 and obra_id = $2", [
       body.etapa_id,
@@ -102,11 +109,12 @@ export async function POST(
       Boolean(body?.visible_cliente),
     ],
   );
-  for (let i = 0; i < fotos.length; i++) {
-    await sql(
-      "insert into novedad_fotos (id, novedad_id, data_url, orden) values ($1, $2, $3, $4)",
-      [newId(), novedadId, fotos[i], i],
-    );
+  try {
+    await persistNovedadFotos(novedadId, fotos);
+  } catch (error) {
+    await sql("delete from novedad_fotos where novedad_id = $1", [novedadId]);
+    await sql("delete from novedades where id = $1", [novedadId]);
+    return jsonError(error instanceof Error ? error.message : "No se pudieron guardar las fotos.", 500);
   }
   return Response.json({ id: novedadId }, { headers: noStore() });
 }

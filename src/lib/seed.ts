@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { sqlCore as sql } from "./db-core";
 import { addDays, startOfWeekMonday, todayAR } from "./dates";
+import { persistNovedadFotos } from "./fotos";
 import { newId, newPublicToken } from "./ids";
 import { estadoEtapa } from "./payroll";
 import type { Usuario } from "./session";
@@ -152,12 +153,7 @@ export async function ensureDemoCuenta(usuario: Usuario): Promise<string> {
        values ($1, $2, $3, $4, $5, $6)`,
       [id, obraId, novedad.etapa, novedad.fecha, novedad.texto, novedad.visible],
     );
-    for (let i = 0; i < novedad.fotos.length; i++) {
-      await sql(
-        "insert into novedad_fotos (id, novedad_id, data_url, orden) values ($1, $2, $3, $4)",
-        [newId(), id, novedad.fotos[i], i],
-      );
-    }
+    await persistNovedadFotos(id, novedad.fotos);
   }
 
   return cuentaId;

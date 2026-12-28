@@ -1,3 +1,5 @@
+export const runtime = "nodejs";
+
 import { sql } from "@/lib/db";
 import { requireAdmin } from "@/lib/guard";
 import { noStore } from "@/lib/session";

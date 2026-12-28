@@ -1,3 +1,5 @@
+export const runtime = "nodejs";
+
 import { jsonError, noStore, userFromRequest } from "@/lib/session";
 
 export async function GET(request: Request) {

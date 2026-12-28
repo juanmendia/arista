@@ -2,17 +2,23 @@
   "name": "arista",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build && node scripts/migrate.mjs",
     "start": "next start",
     "lint": "eslint",
+    "db:migrate": "node scripts/migrate.mjs --require-url",
+    "test:unit": "tsx --test src/lib/runtime.test.ts src/lib/pg-config.test.ts src/lib/storage.test.ts",
     "test:public": "node scripts/verify-public.mjs",
     "test:auth": "node scripts/verify-auth.mjs",
-    "test": "npm run test:auth && npm run test:public"
+    "test": "npm run test:unit && npm run test:auth && npm run test:public"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
+    "@supabase/supabase-js": "^2.121.0",
     "next": "16.5.3",
     "pg": "^8.23.1",
     "react": "19.3.1",
@@ -28,6 +34,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5"
   }
 }

@@ -1,3 +1,5 @@
+export const runtime = "nodejs";
+
 import { sql } from "@/lib/db";
 import { requireCuenta } from "@/lib/guard";
 import { newId } from "@/lib/ids";

@@ -1,3 +1,5 @@
+export const runtime = "nodejs";
+
 import { sql } from "@/lib/db";
 import { addDays, startOfWeekMonday, todayAR, weekDays } from "@/lib/dates";
 import { requireCuenta } from "@/lib/guard";
