@@ -1,3 +1,5 @@
+export const runtime = "nodejs";
+
 import { jsonError } from "@/lib/session";
 
 export async function POST() {

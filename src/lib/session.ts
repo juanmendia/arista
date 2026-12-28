@@ -180,7 +180,7 @@ function cookieOptions(maxAge: number) {
     httpOnly: true,
     sameSite: "lax" as const,
     path: "/",
-    secure: process.env.NODE_ENV === "production",
+    secure: process.env.NODE_ENV === "production" || process.env.VERCEL === "1",
     maxAge,
   };
 }
@@ -188,7 +188,7 @@ function cookieOptions(maxAge: number) {
 function sessionSecret(): string {
   const secret = process.env.SESSION_SECRET?.trim() ?? "";
   if (secret) return secret;
-  if (process.env.NODE_ENV === "production") {
+  if (process.env.NODE_ENV === "production" || process.env.VERCEL === "1") {
     throw new Error("SESSION_SECRET is required in production");
   }
   const cache = globalThis as unknown as { devSessionSecret?: string };

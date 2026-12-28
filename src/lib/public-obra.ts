@@ -1,4 +1,5 @@
 import { sql } from "./db";
+import { resolveNovedadFotos } from "./fotos";
 import { avanceGlobal } from "./payroll";
 
 export type PublicObraDTO = {
@@ -110,15 +111,11 @@ export async function loadPublicObra(token: string): Promise<PublicObraDTO | nul
 
   const novedadesDto = [];
   for (const novedad of novedades) {
-    const fotos = await sql<{ data_url: string }>(
-      "select data_url from novedad_fotos where novedad_id = $1 order by orden asc",
-      [novedad.id],
-    );
     novedadesDto.push({
       fecha: String(novedad.fecha).slice(0, 10),
       texto: novedad.texto,
       etapa_nombre: novedad.etapa_nombre,
-      fotos: fotos.map((f) => f.data_url),
+      fotos: await resolveNovedadFotos(novedad.id, { kind: "public", token }),
     });
   }
 

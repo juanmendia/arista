@@ -1,3 +1,5 @@
+export const runtime = "nodejs";
+
 import { sql } from "@/lib/db";
 import { todayAR } from "@/lib/dates";
 import { requireCuenta, requireObra } from "@/lib/guard";

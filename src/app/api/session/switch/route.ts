@@ -1,3 +1,5 @@
+export const runtime = "nodejs";
+
 import { getCuentaForUser, jsonError, noStore, requireUser, setCuentaCookie } from "@/lib/session";
 
 export async function POST(request: Request) {

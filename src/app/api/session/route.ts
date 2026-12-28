@@ -1,3 +1,5 @@
+export const runtime = "nodejs";
+
 import { currentCuenta, noStore, obrasActivas, requireUser } from "@/lib/session";
 import { cupoDe, PLANES } from "@/lib/plans";
 import { daysUntil } from "@/lib/dates";

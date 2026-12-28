@@ -1,3 +1,5 @@
+export const runtime = "nodejs";
+
 import { sql } from "@/lib/db";
 import { newId } from "@/lib/ids";
 import { hashPassword } from "@/lib/password";

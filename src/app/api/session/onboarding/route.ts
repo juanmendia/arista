@@ -1,3 +1,5 @@
+export const runtime = "nodejs";
+
 import { sql } from "@/lib/db";
 import { newId, newPublicToken } from "@/lib/ids";
 import { estadoEtapa } from "@/lib/payroll";

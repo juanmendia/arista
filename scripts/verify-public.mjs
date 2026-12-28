@@ -89,6 +89,14 @@ for (const word of forbidden) {
 if ((process.env.SEED_DEMO || "").toLowerCase() === "true") {
   assert(pubBody.nombre === "Vivienda Familia Gómez", "wrong obra name");
   assert(pubBody.novedades.length === 2, `expected 2 public novedades, got ${pubBody.novedades.length}`);
+  const foto = pubBody.novedades.flatMap((n) => n.fotos ?? [])[0];
+  assert(foto, "public demo should include a photo");
+  const fotoUrl = foto.startsWith("http") || foto.startsWith("data:") ? foto : `${base}${foto}`;
+  if (!foto.startsWith("data:")) {
+    const fotoRes = await fetch(fotoUrl);
+    assert(fotoRes.ok, `public photo failed: ${fotoRes.status}`);
+    assert((fotoRes.headers.get("content-type") || "").startsWith("image/"), "public photo content-type");
+  }
 }
 
 console.log("verify-public: ok");

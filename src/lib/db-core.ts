@@ -1,9 +1,14 @@
 import { readdir, readFile } from "node:fs/promises";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
-
-const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
-const published = (process.env.CURSOR_APP_ID?.trim() ?? "") !== "";
+import { pgClientConfig, pgPoolConfig } from "./pg-config";
+import {
+  databaseUrl,
+  isBuildPhase,
+  isProductionRuntime,
+  migrationDatabaseUrl,
+  requireDatabaseUrl,
+} from "./runtime";
 
 type Queryable = {
   query: <T>(text: string, params?: unknown[]) => Promise<{ rows: T[] }>;
@@ -11,6 +16,7 @@ type Queryable = {
 
 const cache = globalThis as unknown as {
   dbPool?: pg.Pool;
+  dbPoolUrl?: string;
   dbLocal?: Promise<PGlite>;
   dbReady?: Promise<void>;
   dbQueue?: Promise<unknown>;
@@ -18,13 +24,24 @@ const cache = globalThis as unknown as {
 
 async function migrationFiles(): Promise<string[]> {
   return (await readdir("migrations").catch(() => []))
-    .filter((f) => f.endsWith(".sql"))
+    .filter((f) => f.endsWith(".sql") && f !== "supabase.sql")
     .sort();
 }
 
+function runtimePool(): pg.Pool {
+  const url = requireDatabaseUrl();
+  if (!cache.dbPool || cache.dbPoolUrl !== url) {
+    cache.dbPool = new pg.Pool(pgPoolConfig(url));
+    cache.dbPoolUrl = url;
+  }
+  return cache.dbPool;
+}
+
 async function ensurePostgresSchema(): Promise<void> {
-  cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
-  const client = await cache.dbPool.connect();
+  const url = migrationDatabaseUrl();
+  if (!url) requireDatabaseUrl();
+  const client = new pg.Client(pgClientConfig(url));
+  await client.connect();
   try {
     await client.query("set lock_timeout = '60s'");
     await client.query("select pg_advisory_lock(7272741)");
@@ -49,12 +66,12 @@ async function ensurePostgresSchema(): Promise<void> {
     }
   } finally {
     await client.query("select pg_advisory_unlock(7272741)").catch(() => undefined);
-    client.release();
+    await client.end().catch(() => undefined);
   }
 }
 
 async function ready(): Promise<void> {
-  if (databaseUrl === "") return;
+  if (databaseUrl() === "") return;
   cache.dbReady ??= ensurePostgresSchema().catch((error: unknown) => {
     cache.dbReady = undefined;
     throw error;
@@ -72,21 +89,27 @@ function enqueueLocal<T>(work: () => Promise<T>): Promise<T> {
   return next;
 }
 
+function assertDatabaseAvailable(): void {
+  if (databaseUrl() !== "") return;
+  if (isProductionRuntime() && !isBuildPhase()) {
+    requireDatabaseUrl();
+  }
+  if (isProductionRuntime() && isBuildPhase()) {
+    throw new Error(
+      "DATABASE_URL es obligatoria en producción/Vercel. El build no usa PGlite ni escribe .pglite.",
+    );
+  }
+}
+
 export async function sqlCore<T = Record<string, unknown>>(
   text: string,
   params: unknown[] = [],
 ): Promise<T[]> {
-  if (databaseUrl !== "") {
+  if (databaseUrl() !== "") {
     await ready();
-    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
-    return (await cache.dbPool.query(text, params)).rows as T[];
+    return (await runtimePool().query(text, params)).rows as T[];
   }
-  const building =
-    process.env.npm_lifecycle_event === "build" ||
-    process.env.NEXT_PHASE === "phase-production-build";
-  if ((published || process.env.NODE_ENV === "production") && !building) {
-    throw new Error("DATABASE_URL is required in production");
-  }
+  assertDatabaseAvailable();
   cache.dbLocal ??= startLocal().catch((error: unknown) => {
     cache.dbLocal = undefined;
     throw error;
@@ -95,19 +118,10 @@ export async function sqlCore<T = Record<string, unknown>>(
   return enqueueLocal(async () => (await db.query<T>(text, params)).rows);
 }
 
-export async function withTxCore<T>(
-  fn: (q: typeof sqlCore) => Promise<T>,
-): Promise<T> {
-  const building =
-    process.env.npm_lifecycle_event === "build" ||
-    process.env.NEXT_PHASE === "phase-production-build";
-  if (databaseUrl === "" && (published || process.env.NODE_ENV === "production") && !building) {
-    throw new Error("DATABASE_URL is required in production");
-  }
-  if (databaseUrl !== "") {
+export async function withTxCore<T>(fn: (q: typeof sqlCore) => Promise<T>): Promise<T> {
+  if (databaseUrl() !== "") {
     await ready();
-    cache.dbPool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 });
-    const client = await cache.dbPool.connect();
+    const client = await runtimePool().connect();
     const q = (async <R>(text: string, params: unknown[] = []) =>
       (await client.query(text, params)).rows as R[]) as typeof sqlCore;
     try {
@@ -122,6 +136,7 @@ export async function withTxCore<T>(
       client.release();
     }
   }
+  assertDatabaseAvailable();
   cache.dbLocal ??= startLocal().catch((error: unknown) => {
     cache.dbLocal = undefined;
     throw error;
@@ -137,7 +152,13 @@ export async function withTxCore<T>(
 }
 
 async function startLocal(): Promise<PGlite> {
-  const db = new PGlite(process.env.NODE_ENV === "production" ? undefined : ".pglite");
+  if (isProductionRuntime()) {
+    throw new Error(
+      "DATABASE_URL es obligatoria en producción/Vercel. PGlite y .pglite solo se usan en desarrollo local y tests.",
+    );
+  }
+  const { PGlite } = await import("@electric-sql/pglite");
+  const db = new PGlite(".pglite");
   try {
     await db.exec("create table if not exists schema_migrations (name text primary key)");
     const done = new Set(
@@ -145,9 +166,7 @@ async function startLocal(): Promise<PGlite> {
         (r) => r.name,
       ),
     );
-    const files = (await readdir("migrations").catch(() => []))
-      .filter((f) => f.endsWith(".sql"))
-      .sort();
+    const files = await migrationFiles();
     for (const file of files.filter((f) => !done.has(f))) {
       const migration = await readFile(`migrations/${file}`, "utf8");
       await db.transaction(async (tx) => {
